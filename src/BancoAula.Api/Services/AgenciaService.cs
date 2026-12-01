@@ -8,6 +8,7 @@ public interface IAgenciaService
 {
     Task<AgenciaDto> CriarAsync(CriarAgenciaDto dados);
     Task<AgenciaDto?> BuscarPorIdAsync(int id);
+    Task<List<AgenciaDto>> ListarAsync();
 }
 
 public class AgenciaService(IAgenciaRepository repository) : IAgenciaService
@@ -25,6 +26,14 @@ public class AgenciaService(IAgenciaRepository repository) : IAgenciaService
         return new AgenciaDto(agencia.Id, agencia.Nome, agencia.Cidade);
     }
 
+    public async Task<List<AgenciaDto>> ListarAsync()
+    {
+    var agencias = await repository.ListarAsync();
+
+    return agencias
+        .Select(agencia => new AgenciaDto(agencia.Id, agencia.Nome, agencia.Cidade))
+        .ToList();
+    }
     public async Task<AgenciaDto?> BuscarPorIdAsync(int id)
     {
         var agencia = await repository.BuscarPorIdAsync(id);

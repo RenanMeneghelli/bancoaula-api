@@ -18,6 +18,15 @@ public class AgenciasController(IAgenciaService service) : ControllerBase
         return CreatedAtAction(nameof(BuscarPorId), new { id = agencia.Id }, agencia);
     }
 
+    [HttpGet]
+    [ProducesResponseType<List<AgenciaDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<AgenciaDto>>> Listar()
+    {
+        var agencias = await service.ListarAsync();
+
+        return Ok(agencias);
+    }
+
     [HttpGet("{id:int}")]
     [ProducesResponseType<AgenciaDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

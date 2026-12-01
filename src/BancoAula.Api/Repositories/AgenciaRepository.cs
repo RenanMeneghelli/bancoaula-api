@@ -8,6 +8,7 @@ public interface IAgenciaRepository
 {
     Task AdicionarAsync(Agencia agencia);
     Task<Agencia?> BuscarPorIdAsync(int id);
+    Task<List<Agencia>> ListarAsync();
 }
 
 public class AgenciaRepository(BancoContext context) : IAgenciaRepository
@@ -22,5 +23,12 @@ public class AgenciaRepository(BancoContext context) : IAgenciaRepository
     {
         return context.Agencias.AsNoTracking()
             .SingleOrDefaultAsync(agencia => agencia.Id == id);
+    }
+
+    public Task<List<Agencia>> ListarAsync()
+    {
+        return context.Agencias.AsNoTracking()
+        .OrderBy(agencia => agencia.Id)
+        .ToListAsync();
     }
 }
