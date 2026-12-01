@@ -1,5 +1,7 @@
 using BancoAula.Api.Data;
 using Microsoft.EntityFrameworkCore;
+using BancoAula.Api.Repositories;
+using BancoAula.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +16,8 @@ var connectionString = builder.Configuration.GetConnectionString("Padrao")
 
 builder.Services.AddDbContext<BancoContext>(options =>
     options.UseSqlServer(connectionString));
+    builder.Services.AddScoped<IAgenciaRepository, AgenciaRepository>();
+    builder.Services.AddScoped<IAgenciaService, AgenciaService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
