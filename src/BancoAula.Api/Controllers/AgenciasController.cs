@@ -11,7 +11,7 @@ public class AgenciasController(IAgenciaService service) : ControllerBase
     [HttpPost]
     [ProducesResponseType<AgenciaDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<AgenciaDto>> Criar(CriarAgenciaDto dados)
+    public async Task<ActionResult<AgenciaDto>> Criar(SalvarAgenciaDto dados)
     {
         var agencia = await service.CriarAsync(dados);
 
@@ -40,5 +40,34 @@ public class AgenciasController(IAgenciaService service) : ControllerBase
         }
 
         return Ok(agencia);
+    }
+
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Atualizar(int id, SalvarAgenciaDto dados)
+    {
+        var atualizada = await service.AtualizarAsync(id, dados);
+
+        return atualizada ? NoContent() : NotFound();
+    }
+
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Excluir(int id)
+    {
+        var resultado = await service.ExcluirAsync(id);
+
+        return resultado switch
+        {
+            ResultadoExclusaoAgencia.Excluida => NoContent(),
+            ResultadoExclusaoAgencia.NaoEncontrada => NotFound(),
+            _ => Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                detail: "A agência possui contas vinculadas.")
+        };
     }
 }

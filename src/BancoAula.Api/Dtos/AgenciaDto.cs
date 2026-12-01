@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace BancoAula.Api.Dtos;
 
-public class CriarAgenciaDto
+public class SalvarAgenciaDto
 {
     [Required]
     public string Nome { get; set; } = string.Empty;
