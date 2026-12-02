@@ -109,3 +109,60 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202030750_UnicidadeCpfENumeroConta'
+)
+BEGIN
+    DECLARE @var nvarchar(max);
+    SELECT @var = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Contas]') AND [c].[name] = N'Numero');
+    IF @var IS NOT NULL EXEC(N'ALTER TABLE [Contas] DROP CONSTRAINT ' + @var + ';');
+    ALTER TABLE [Contas] ALTER COLUMN [Numero] nvarchar(32) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202030750_UnicidadeCpfENumeroConta'
+)
+BEGIN
+    DECLARE @var1 nvarchar(max);
+    SELECT @var1 = QUOTENAME([d].[name])
+    FROM [sys].[default_constraints] [d]
+    INNER JOIN [sys].[columns] [c] ON [d].[parent_column_id] = [c].[column_id] AND [d].[parent_object_id] = [c].[object_id]
+    WHERE ([d].[parent_object_id] = OBJECT_ID(N'[Clientes]') AND [c].[name] = N'Cpf');
+    IF @var1 IS NOT NULL EXEC(N'ALTER TABLE [Clientes] DROP CONSTRAINT ' + @var1 + ';');
+    ALTER TABLE [Clientes] ALTER COLUMN [Cpf] nvarchar(11) NOT NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202030750_UnicidadeCpfENumeroConta'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UX_Contas_Numero] ON [Contas] ([Numero]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202030750_UnicidadeCpfENumeroConta'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UX_Clientes_Cpf] ON [Clientes] ([Cpf]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261202030750_UnicidadeCpfENumeroConta'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261202030750_UnicidadeCpfENumeroConta', N'10.0.13');
+END;
+
+COMMIT;
+GO
+

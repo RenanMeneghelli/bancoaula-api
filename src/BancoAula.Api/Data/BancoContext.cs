@@ -19,9 +19,20 @@ public class BancoContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        var cliente = modelBuilder.Entity<Cliente>();
+            cliente.Property(c => c.Cpf).HasMaxLength(11);
+            cliente.HasIndex(c => c.Cpf)
+                .IsUnique()
+                .HasDatabaseName("UX_Clientes_Cpf");
+
         var conta = modelBuilder.Entity<Conta>();
 
-        conta.HasOne<Cliente>()
+            conta.Property(c => c.Numero).HasMaxLength(32);
+            conta.HasIndex(c => c.Numero)
+                 .IsUnique()
+                 .HasDatabaseName("UX_Contas_Numero");
+
+            conta.HasOne<Cliente>()
             .WithMany()
             .HasForeignKey(c => c.ClienteId)
             .OnDelete(DeleteBehavior.Restrict);

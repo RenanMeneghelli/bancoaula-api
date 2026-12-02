@@ -57,7 +57,8 @@ namespace BancoAula.Api.Data.Migrations
 
                     b.Property<string>("Cpf")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -68,6 +69,10 @@ namespace BancoAula.Api.Data.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Cpf")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Clientes_Cpf");
 
                     b.ToTable("Clientes");
                 });
@@ -91,7 +96,8 @@ namespace BancoAula.Api.Data.Migrations
 
                     b.Property<string>("Numero")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
 
                     b.Property<decimal>("Saldo")
                         .HasPrecision(12, 2)
@@ -106,6 +112,10 @@ namespace BancoAula.Api.Data.Migrations
                     b.HasIndex("AgenciaId");
 
                     b.HasIndex("ClienteId");
+
+                    b.HasIndex("Numero")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Contas_Numero");
 
                     b.ToTable("Contas");
                 });
