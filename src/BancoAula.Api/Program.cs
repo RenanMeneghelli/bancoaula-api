@@ -18,6 +18,8 @@ builder.Services.AddDbContext<BancoContext>(options =>
     options.UseSqlServer(connectionString));
     builder.Services.AddScoped<IAgenciaRepository, AgenciaRepository>();
     builder.Services.AddScoped<IAgenciaService, AgenciaService>();
+    builder.Services.AddScoped<IClienteRepository, ClienteRepository>();
+    builder.Services.AddScoped<IClienteService, ClienteService>();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
