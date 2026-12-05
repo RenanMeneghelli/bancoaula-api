@@ -1,6 +1,7 @@
 using BancoAula.Api.Dtos;
 using BancoAula.Api.Services;
 using Microsoft.AspNetCore.Mvc;
+using BancoAula.Api.Models;
 
 namespace BancoAula.Api.Controllers;
 
@@ -48,5 +49,26 @@ public class ClientesController(IClienteService service) : ControllerBase
     var clientes = await service.ListarAsync();
 
     return Ok(clientes);
+    }
+
+    [HttpPut("{id:int}")]
+[ProducesResponseType(StatusCodes.Status204NoContent)]
+[ProducesResponseType(StatusCodes.Status400BadRequest)]
+[ProducesResponseType(StatusCodes.Status404NotFound)]
+[ProducesResponseType(StatusCodes.Status409Conflict)]
+public async Task<IActionResult> Atualizar(int id, SalvarClienteDto dados)
+    {
+    var resultado = await service.AtualizarAsync(id, dados);
+
+    if (resultado == ResultadoAtualizacaoCliente.CpfDuplicado)
+    {
+        return Problem(
+            statusCode: StatusCodes.Status409Conflict,
+            detail: "Já existe outro cliente com esse CPF.");
+    }
+
+    return resultado == ResultadoAtualizacaoCliente.Atualizado
+        ? NoContent()
+        : NotFound();
     }
 }

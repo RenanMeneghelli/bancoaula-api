@@ -1,6 +1,7 @@
 using BancoAula.Api.Dtos;
 using BancoAula.Api.Models.Entities;
 using BancoAula.Api.Repositories;
+using BancoAula.Api.Models;
 
 namespace BancoAula.Api.Services;
 
@@ -9,6 +10,7 @@ public interface IClienteService
     Task<ClienteDto?> CriarAsync(SalvarClienteDto dados);
     Task<ClienteDto?> BuscarPorIdAsync(int id);
     Task<List<ClienteDto>> ListarAsync();
+    Task<ResultadoAtualizacaoCliente> AtualizarAsync(int id, SalvarClienteDto dados);
 }
 
 public class ClienteService(IClienteRepository repository) : IClienteService
@@ -48,5 +50,19 @@ public class ClienteService(IClienteRepository repository) : IClienteService
     var clientes = await repository.ListarAsync();
 
     return clientes.Select(ParaDto).ToList();
+    }
+
+    public Task<ResultadoAtualizacaoCliente> AtualizarAsync(int id, SalvarClienteDto dados)
+    {
+    var cliente = new Cliente
+    {
+        Id = id,
+        Nome = dados.Nome.Trim(),
+        Cpf = dados.Cpf,
+        Email = dados.Email?.Trim() ?? string.Empty,
+        Cidade = dados.Cidade?.Trim() ?? string.Empty
+    };
+
+    return repository.AtualizarAsync(cliente);
     }
 }
