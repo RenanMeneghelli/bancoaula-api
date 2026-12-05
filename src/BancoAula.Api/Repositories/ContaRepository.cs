@@ -1,4 +1,5 @@
 using BancoAula.Api.Data;
+using BancoAula.Api.Dtos; // NOVO: permite montar a resposta detalhada.
 using BancoAula.Api.Models;
 using BancoAula.Api.Models.Entities;
 using Microsoft.Data.SqlClient;
@@ -10,6 +11,9 @@ public interface IContaRepository
 {
     Task<ResultadoCriacaoConta> CriarAsync(Conta conta);
     Task<Conta?> BuscarPorIdAsync(int id);
+
+    // NOVO: permite ao serviço pedir a conta com os dados do cliente e da agência.
+    Task<ContaDetalheDto?> BuscarDetalhePorIdAsync(int id);
 }
 
 public class ContaRepository(BancoContext context) : IContaRepository
@@ -45,13 +49,43 @@ public class ContaRepository(BancoContext context) : IContaRepository
             }
 
             throw;
-        } 
-    } // Fecha CriarAsync. O próximo método começa abaixo.
+        }
+    }
 
     public Task<Conta?> BuscarPorIdAsync(int id)
     {
         return context.Contas
             .AsNoTracking()
             .SingleOrDefaultAsync(conta => conta.Id == id);
-    } 
-} 
+    }
+
+    // NOVO: busca os três registros relacionados e monta o ContaDetalheDto.
+    public Task<ContaDetalheDto?> BuscarDetalhePorIdAsync(int id)
+    {
+        var consulta =
+            from conta in context.Contas
+            join cliente in context.Clientes on conta.ClienteId equals cliente.Id
+            join agencia in context.Agencias on conta.AgenciaId equals agencia.Id
+            where conta.Id == id
+            select new ContaDetalheDto(
+                conta.Id,
+                conta.ClienteId,
+                conta.AgenciaId,
+                conta.Numero,
+                conta.Tipo,
+                conta.Saldo,
+                conta.Ativa,
+                new ClienteDto(
+                    cliente.Id,
+                    cliente.Nome,
+                    cliente.Cpf,
+                    cliente.Email,
+                    cliente.Cidade),
+                new AgenciaDto(
+                    agencia.Id,
+                    agencia.Nome,
+                    agencia.Cidade));
+
+        return consulta.SingleOrDefaultAsync();
+    } // Fim de BuscarDetalhePorIdAsync.
+} // Fim de ContaRepository.

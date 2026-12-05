@@ -9,8 +9,8 @@ public interface IContaService
 {
     Task<(ResultadoCriacaoConta Resultado, ContaDto? Conta)> CriarAsync(CriarContaDto dados);
 
-    // NOVO: permite ao controller consultar uma conta pelo ID.
-    Task<ContaDto?> BuscarPorIdAsync(int id);
+    // ALTERADO: a consulta por ID agora devolve os detalhes do titular e da agência.
+    Task<ContaDetalheDto?> BuscarPorIdAsync(int id);
 }
 
 public class ContaService(IContaRepository repository) : IContaService
@@ -41,20 +41,12 @@ public class ContaService(IContaRepository repository) : IContaService
         return (resultado, ParaDto(conta));
     }
 
-    // NOVO: busca a conta e verifica se ela existe antes de montar a resposta.
-    public async Task<ContaDto?> BuscarPorIdAsync(int id)
+    // ALTERADO: o repositório já monta o ContaDetalheDto na consulta ao banco.
+    public Task<ContaDetalheDto?> BuscarPorIdAsync(int id)
     {
-        var conta = await repository.BuscarPorIdAsync(id);
-
-        if (conta is null)
-        {
-            return null;
-        }
-
-        return ParaDto(conta);
+        return repository.BuscarDetalhePorIdAsync(id);
     }
 
-    // NOVO: a criação e a consulta usam a mesma conversão de Conta para ContaDto.
     private static ContaDto ParaDto(Conta conta)
     {
         return new ContaDto(

@@ -44,7 +44,7 @@ public class ContasController(IContaService service) : ControllerBase
     } // Fecha o método Criar. A rota GET começa abaixo.
 
     [HttpGet("{id:int}")]
-    [ProducesResponseType<ContaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ContaDetalheDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ContaDto>> BuscarPorId(int id)
     {
