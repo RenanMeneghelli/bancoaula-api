@@ -6,3 +6,10 @@ public enum ResultadoAtualizacaoCliente
     NaoEncontrado,
     CpfDuplicado
 }
+
+public enum ResultadoExclusaoCliente
+{
+    Excluido,
+    NaoEncontrado,
+    PossuiVinculos
+}

@@ -1,7 +1,7 @@
 using BancoAula.Api.Dtos;
+using BancoAula.Api.Models;
 using BancoAula.Api.Models.Entities;
 using BancoAula.Api.Repositories;
-using BancoAula.Api.Models;
 
 namespace BancoAula.Api.Services;
 
@@ -11,6 +11,9 @@ public interface IClienteService
     Task<ClienteDto?> BuscarPorIdAsync(int id);
     Task<List<ClienteDto>> ListarAsync();
     Task<ResultadoAtualizacaoCliente> AtualizarAsync(int id, SalvarClienteDto dados);
+
+    
+    Task<ResultadoExclusaoCliente> ExcluirAsync(int id);
 }
 
 public class ClienteService(IClienteRepository repository) : IClienteService
@@ -47,22 +50,27 @@ public class ClienteService(IClienteRepository repository) : IClienteService
 
     public async Task<List<ClienteDto>> ListarAsync()
     {
-    var clientes = await repository.ListarAsync();
-
-    return clientes.Select(ParaDto).ToList();
+        var clientes = await repository.ListarAsync();
+        return clientes.Select(ParaDto).ToList();
     }
 
     public Task<ResultadoAtualizacaoCliente> AtualizarAsync(int id, SalvarClienteDto dados)
     {
-    var cliente = new Cliente
-    {
-        Id = id,
-        Nome = dados.Nome.Trim(),
-        Cpf = dados.Cpf,
-        Email = dados.Email?.Trim() ?? string.Empty,
-        Cidade = dados.Cidade?.Trim() ?? string.Empty
-    };
+        var cliente = new Cliente
+        {
+            Id = id,
+            Nome = dados.Nome.Trim(),
+            Cpf = dados.Cpf,
+            Email = dados.Email?.Trim() ?? string.Empty,
+            Cidade = dados.Cidade?.Trim() ?? string.Empty
+        };
 
-    return repository.AtualizarAsync(cliente);
+        return repository.AtualizarAsync(cliente);
+    }
+
+    
+    public Task<ResultadoExclusaoCliente> ExcluirAsync(int id)
+    {
+        return repository.ExcluirAsync(id);
     }
 }
