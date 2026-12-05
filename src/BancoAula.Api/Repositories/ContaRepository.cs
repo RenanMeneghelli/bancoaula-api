@@ -1,5 +1,5 @@
 using BancoAula.Api.Data;
-using BancoAula.Api.Dtos; // NOVO: permite montar a resposta detalhada.
+using BancoAula.Api.Dtos;
 using BancoAula.Api.Models;
 using BancoAula.Api.Models.Entities;
 using Microsoft.Data.SqlClient;
@@ -11,9 +11,11 @@ public interface IContaRepository
 {
     Task<ResultadoCriacaoConta> CriarAsync(Conta conta);
     Task<Conta?> BuscarPorIdAsync(int id);
-
-    // NOVO: permite ao serviço pedir a conta com os dados do cliente e da agência.
     Task<ContaDetalheDto?> BuscarDetalhePorIdAsync(int id);
+
+    // NOVO: o serviço poderá pedir uma lista usando até quatro filtros.
+    Task<List<ContaDto>> ListarAsync(
+        int? clienteId, int? agenciaId, TipoConta? tipo, bool? ativa);
 }
 
 public class ContaRepository(BancoContext context) : IContaRepository
@@ -59,7 +61,6 @@ public class ContaRepository(BancoContext context) : IContaRepository
             .SingleOrDefaultAsync(conta => conta.Id == id);
     }
 
-    // NOVO: busca os três registros relacionados e monta o ContaDetalheDto.
     public Task<ContaDetalheDto?> BuscarDetalhePorIdAsync(int id)
     {
         var consulta =
@@ -87,5 +88,44 @@ public class ContaRepository(BancoContext context) : IContaRepository
                     agencia.Cidade));
 
         return consulta.SingleOrDefaultAsync();
-    } // Fim de BuscarDetalhePorIdAsync.
+    }
+
+    // NOVO: monta a consulta usando somente os filtros preenchidos.
+    public Task<List<ContaDto>> ListarAsync(
+        int? clienteId, int? agenciaId, TipoConta? tipo, bool? ativa)
+    {
+        var consulta = context.Contas.AsNoTracking();
+
+        if (clienteId.HasValue)
+        {
+            consulta = consulta.Where(conta => conta.ClienteId == clienteId.Value);
+        }
+
+        if (agenciaId.HasValue)
+        {
+            consulta = consulta.Where(conta => conta.AgenciaId == agenciaId.Value);
+        }
+
+        if (tipo.HasValue)
+        {
+            consulta = consulta.Where(conta => conta.Tipo == tipo.Value);
+        }
+
+        if (ativa.HasValue)
+        {
+            consulta = consulta.Where(conta => conta.Ativa == ativa.Value);
+        }
+
+        return consulta
+            .OrderBy(conta => conta.Id)
+            .Select(conta => new ContaDto(
+                conta.Id,
+                conta.ClienteId,
+                conta.AgenciaId,
+                conta.Numero,
+                conta.Tipo,
+                conta.Saldo,
+                conta.Ativa))
+            .ToListAsync();
+    } // Fim de ListarAsync.
 } // Fim de ContaRepository.

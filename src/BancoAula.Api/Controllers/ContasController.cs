@@ -1,5 +1,6 @@
 using BancoAula.Api.Dtos;
 using BancoAula.Api.Models;
+using BancoAula.Api.Models.Entities; // NOVO: permite usar TipoConta no filtro.
 using BancoAula.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -40,13 +41,13 @@ public class ContasController(IContaService service) : ControllerBase
 
             _ => throw new InvalidOperationException(
                 $"Resultado inesperado ao criar a conta: {resultado}.")
-        }; // Fecha a expressão switch.
-    } // Fecha o método Criar. A rota GET começa abaixo.
+        };
+    }
 
     [HttpGet("{id:int}")]
     [ProducesResponseType<ContaDetalheDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ContaDto>> BuscarPorId(int id)
+    public async Task<ActionResult<ContaDetalheDto>> BuscarPorId(int id)
     {
         var conta = await service.BuscarPorIdAsync(id);
 
@@ -56,5 +57,19 @@ public class ContasController(IContaService service) : ControllerBase
         }
 
         return Ok(conta);
-    } // Fecha BuscarPorId.
-} 
+    }
+
+    // NOVO: GET /api/contas aceita qualquer combinação dos quatro filtros.
+    [HttpGet]
+    [ProducesResponseType<List<ContaDto>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<List<ContaDto>>> Listar(
+        [FromQuery] int? clienteId,
+        [FromQuery] int? agenciaId,
+        [FromQuery] TipoConta? tipo,
+        [FromQuery] bool? ativa)
+    {
+        var contas = await service.ListarAsync(clienteId, agenciaId, tipo, ativa);
+        return Ok(contas);
+    } // Fim de Listar.
+} // Fim de ContasController.

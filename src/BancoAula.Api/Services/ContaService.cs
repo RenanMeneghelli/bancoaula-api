@@ -8,9 +8,11 @@ namespace BancoAula.Api.Services;
 public interface IContaService
 {
     Task<(ResultadoCriacaoConta Resultado, ContaDto? Conta)> CriarAsync(CriarContaDto dados);
-
-    // ALTERADO: a consulta por ID agora devolve os detalhes do titular e da agência.
     Task<ContaDetalheDto?> BuscarPorIdAsync(int id);
+
+    // NOVO: permite ao controller solicitar a listagem com filtros.
+    Task<List<ContaDto>> ListarAsync(
+        int? clienteId, int? agenciaId, TipoConta? tipo, bool? ativa);
 }
 
 public class ContaService(IContaRepository repository) : IContaService
@@ -41,10 +43,16 @@ public class ContaService(IContaRepository repository) : IContaService
         return (resultado, ParaDto(conta));
     }
 
-    // ALTERADO: o repositório já monta o ContaDetalheDto na consulta ao banco.
     public Task<ContaDetalheDto?> BuscarPorIdAsync(int id)
     {
         return repository.BuscarDetalhePorIdAsync(id);
+    }
+
+    // NOVO: repassa os quatro filtros ao repositório.
+    public Task<List<ContaDto>> ListarAsync(
+        int? clienteId, int? agenciaId, TipoConta? tipo, bool? ativa)
+    {
+        return repository.ListarAsync(clienteId, agenciaId, tipo, ativa);
     }
 
     private static ContaDto ParaDto(Conta conta)
