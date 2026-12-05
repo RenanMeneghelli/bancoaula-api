@@ -6,13 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BancoAula.Api.Repositories;
 
-// A interface declara o método que o serviço poderá chamar.
 public interface IContaRepository
 {
     Task<ResultadoCriacaoConta> CriarAsync(Conta conta);
+    Task<Conta?> BuscarPorIdAsync(int id);
 }
 
-// A classe implementa a gravação da conta no banco.
 public class ContaRepository(BancoContext context) : IContaRepository
 {
     public async Task<ResultadoCriacaoConta> CriarAsync(Conta conta)
@@ -27,14 +26,12 @@ public class ContaRepository(BancoContext context) : IContaRepository
         catch (DbUpdateException ex)
             when (ex.InnerException is SqlException { Number: 2601 or 2627 })
         {
-            // O banco recusou um número de conta duplicado.
             context.Entry(conta).State = EntityState.Detached;
             return ResultadoCriacaoConta.NumeroDuplicado;
         }
         catch (DbUpdateException ex)
             when (ex.InnerException is SqlException { Number: 547 })
         {
-            // A gravação falhou. Verificamos se falta o cliente ou a agência.
             context.Entry(conta).State = EntityState.Detached;
 
             if (!await context.Clientes.AnyAsync(cliente => cliente.Id == conta.ClienteId))
@@ -47,8 +44,14 @@ public class ContaRepository(BancoContext context) : IContaRepository
                 return ResultadoCriacaoConta.AgenciaNaoEncontrada;
             }
 
-            // Se ambos existem, preservamos o erro original para diagnóstico.
             throw;
-        }
-    }
-}
+        } 
+    } // Fecha CriarAsync. O próximo método começa abaixo.
+
+    public Task<Conta?> BuscarPorIdAsync(int id)
+    {
+        return context.Contas
+            .AsNoTracking()
+            .SingleOrDefaultAsync(conta => conta.Id == id);
+    } 
+} 

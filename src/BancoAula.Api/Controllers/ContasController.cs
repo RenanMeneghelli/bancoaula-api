@@ -9,7 +9,6 @@ namespace BancoAula.Api.Controllers;
 [Route("api/contas")]
 public class ContasController(IContaService service) : ControllerBase
 {
-    // NOVO: recebe o pedido de abertura de conta pelo POST /api/contas.
     [HttpPost]
     [ProducesResponseType<ContaDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -19,11 +18,10 @@ public class ContasController(IContaService service) : ControllerBase
     {
         var (resultado, conta) = await service.CriarAsync(dados);
 
-        // Cada resultado do serviço vira uma resposta HTTP.
         return resultado switch
         {
             ResultadoCriacaoConta.Criada when conta is not null =>
-                StatusCode(StatusCodes.Status201Created, conta),
+                CreatedAtAction(nameof(BuscarPorId), new { id = conta.Id }, conta),
 
             ResultadoCriacaoConta.ClienteNaoEncontrado =>
                 Problem(
@@ -42,6 +40,21 @@ public class ContasController(IContaService service) : ControllerBase
 
             _ => throw new InvalidOperationException(
                 $"Resultado inesperado ao criar a conta: {resultado}.")
-        };
-    } // Fim do método Criar.
-} // Fim da classe ContasController.
+        }; // Fecha a expressão switch.
+    } // Fecha o método Criar. A rota GET começa abaixo.
+
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<ContaDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ContaDto>> BuscarPorId(int id)
+    {
+        var conta = await service.BuscarPorIdAsync(id);
+
+        if (conta is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(conta);
+    } // Fecha BuscarPorId.
+} 

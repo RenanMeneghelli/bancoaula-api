@@ -5,10 +5,12 @@ using BancoAula.Api.Repositories;
 
 namespace BancoAula.Api.Services;
 
-// O controller chama este método para abrir uma conta.
 public interface IContaService
 {
     Task<(ResultadoCriacaoConta Resultado, ContaDto? Conta)> CriarAsync(CriarContaDto dados);
+
+    // NOVO: permite ao controller consultar uma conta pelo ID.
+    Task<ContaDto?> BuscarPorIdAsync(int id);
 }
 
 public class ContaService(IContaRepository repository) : IContaService
@@ -16,7 +18,6 @@ public class ContaService(IContaRepository repository) : IContaService
     public async Task<(ResultadoCriacaoConta Resultado, ContaDto? Conta)> CriarAsync(
         CriarContaDto dados)
     {
-        // O tipo é obrigatório no DTO. Corrente é uma escolha válida de valor zero.
         var tipo = dados.Tipo ?? throw new ArgumentException(
             "Informe o tipo da conta.", nameof(dados));
 
@@ -37,8 +38,26 @@ public class ContaService(IContaRepository repository) : IContaService
             return (resultado, null);
         }
 
-        // Após a gravação, conta.Id contém o ID gerado pelo banco.
-        var contaDto = new ContaDto(
+        return (resultado, ParaDto(conta));
+    }
+
+    // NOVO: busca a conta e verifica se ela existe antes de montar a resposta.
+    public async Task<ContaDto?> BuscarPorIdAsync(int id)
+    {
+        var conta = await repository.BuscarPorIdAsync(id);
+
+        if (conta is null)
+        {
+            return null;
+        }
+
+        return ParaDto(conta);
+    }
+
+    // NOVO: a criação e a consulta usam a mesma conversão de Conta para ContaDto.
+    private static ContaDto ParaDto(Conta conta)
+    {
+        return new ContaDto(
             conta.Id,
             conta.ClienteId,
             conta.AgenciaId,
@@ -46,7 +65,5 @@ public class ContaService(IContaRepository repository) : IContaService
             conta.Tipo,
             conta.Saldo,
             conta.Ativa);
-
-        return (resultado, contaDto);
     }
 }
