@@ -43,6 +43,55 @@ namespace BancoAula.Api.Data.Migrations
                     b.ToTable("Agencias");
                 });
 
+            modelBuilder.Entity("BancoAula.Api.Models.Entities.Cartao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DataEmissao")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Limite")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<decimal>("LimiteDisponivel")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.Property<string>("NomeImpresso")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Numero")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContaId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Cartoes_ContaId_Ativo")
+                        .HasFilter("[Status] = N'Ativo'");
+
+                    b.HasIndex("Numero")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Cartoes_Numero");
+
+                    b.ToTable("Cartoes");
+                });
+
             modelBuilder.Entity("BancoAula.Api.Models.Entities.Cliente", b =>
                 {
                     b.Property<int>("Id")
@@ -75,6 +124,38 @@ namespace BancoAula.Api.Data.Migrations
                         .HasDatabaseName("UX_Clientes_Cpf");
 
                     b.ToTable("Clientes");
+                });
+
+            modelBuilder.Entity("BancoAula.Api.Models.Entities.CompraCartao", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("CartaoId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("DataCompra")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Paga")
+                        .HasColumnType("bit");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("decimal(12,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CartaoId");
+
+                    b.ToTable("ComprasCartao");
                 });
 
             modelBuilder.Entity("BancoAula.Api.Models.Entities.Conta", b =>
@@ -231,6 +312,24 @@ namespace BancoAula.Api.Data.Migrations
                     b.HasIndex("ContaId");
 
                     b.ToTable("Transacoes");
+                });
+
+            modelBuilder.Entity("BancoAula.Api.Models.Entities.Cartao", b =>
+                {
+                    b.HasOne("BancoAula.Api.Models.Entities.Conta", null)
+                        .WithMany()
+                        .HasForeignKey("ContaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BancoAula.Api.Models.Entities.CompraCartao", b =>
+                {
+                    b.HasOne("BancoAula.Api.Models.Entities.Cartao", null)
+                        .WithMany()
+                        .HasForeignKey("CartaoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("BancoAula.Api.Models.Entities.Conta", b =>

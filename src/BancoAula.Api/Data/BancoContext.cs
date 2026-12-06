@@ -14,10 +14,12 @@ public class BancoContext : DbContext
     public DbSet<Cliente> Clientes => Set<Cliente>();
     public DbSet<Conta> Contas => Set<Conta>();
     public DbSet<Transacao> Transacoes => Set<Transacao>();
-
-    // NOVO: permite consultar e gravar empréstimos e parcelas.
     public DbSet<Emprestimo> Emprestimos => Set<Emprestimo>();
     public DbSet<Parcela> Parcelas => Set<Parcela>();
+
+    // NOVO: permite consultar e gravar cartões e compras.
+    public DbSet<Cartao> Cartoes => Set<Cartao>();
+    public DbSet<CompraCartao> ComprasCartao => Set<CompraCartao>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -60,7 +62,6 @@ public class BancoContext : DbContext
         transacao.Property(t => t.Valor).HasPrecision(12, 2);
         transacao.Property(t => t.Tipo).HasConversion<string>();
 
-        // NOVO: cada empréstimo está vinculado a um cliente e a uma conta.
         var emprestimo = modelBuilder.Entity<Emprestimo>();
 
         emprestimo.HasOne<Cliente>()
@@ -77,7 +78,6 @@ public class BancoContext : DbContext
         emprestimo.Property(e => e.TaxaJurosMensal).HasPrecision(8, 4);
         emprestimo.Property(e => e.Status).HasConversion<string>();
 
-        // NOVO: um empréstimo pode ter várias parcelas.
         var parcela = modelBuilder.Entity<Parcela>();
 
         parcela.HasOne<Emprestimo>()
@@ -88,8 +88,40 @@ public class BancoContext : DbContext
         parcela.Property(p => p.Valor).HasPrecision(12, 2);
         parcela.Property(p => p.Status).HasConversion<string>();
 
-        // Dentro do mesmo empréstimo, cada número de parcela aparece uma vez.
         parcela.HasIndex(p => new { p.EmprestimoId, p.Numero })
             .IsUnique();
+
+        // NOVO: cada cartão pertence a uma conta.
+        var cartao = modelBuilder.Entity<Cartao>();
+
+        cartao.HasOne<Conta>()
+            .WithMany()
+            .HasForeignKey(c => c.ContaId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        cartao.Property(c => c.Numero).HasMaxLength(16);
+        cartao.HasIndex(c => c.Numero)
+            .IsUnique()
+            .HasDatabaseName("UX_Cartoes_Numero");
+
+        cartao.Property(c => c.Limite).HasPrecision(12, 2);
+        cartao.Property(c => c.LimiteDisponivel).HasPrecision(12, 2);
+        cartao.Property(c => c.Status).HasConversion<string>();
+
+        // Uma conta pode ter vários cartões, mas apenas um com status Ativo.
+        cartao.HasIndex(c => c.ContaId)
+            .IsUnique()
+            .HasFilter("[Status] = N'Ativo'")
+            .HasDatabaseName("UX_Cartoes_ContaId_Ativo");
+
+        // NOVO: cada compra pertence a um cartão.
+        var compra = modelBuilder.Entity<CompraCartao>();
+
+        compra.HasOne<Cartao>()
+            .WithMany()
+            .HasForeignKey(c => c.CartaoId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        compra.Property(c => c.Valor).HasPrecision(12, 2);
     }
 }
