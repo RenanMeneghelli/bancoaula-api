@@ -43,6 +43,40 @@ public class ContasController(IContaService service) : ControllerBase
     }
 
         // NOVO: POST /api/contas/{id}/depositos
+        // NOVO: POST /api/contas/{id}/saques
+    [HttpPost("{id:int}/saques")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Sacar(
+        int id,
+        [FromBody] SaqueDto dados,
+        [FromServices] IMovimentacaoService movimentacoes)
+    {
+        var resultado = await movimentacoes.SacarAsync(id, dados);
+
+        return resultado switch
+        {
+            ResultadoSaque.Realizado => NoContent(),
+
+            ResultadoSaque.ContaNaoEncontrada => NotFound(),
+
+            ResultadoSaque.ContaInativa => Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                detail: "A conta está inativa e não permite saques."),
+
+            ResultadoSaque.SaldoInsuficiente => Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                detail: "Saldo insuficiente."),
+
+            _ => throw new InvalidOperationException(
+                $"Resultado inesperado ao sacar: {resultado}.")
+        };
+    }
+
+    
+    
     [HttpPost("{id:int}/depositos")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

@@ -8,6 +8,9 @@ namespace BancoAula.Api.Repositories;
 public interface IMovimentacaoRepository
 {
     Task<ResultadoDeposito> DepositarAsync(int contaId, decimal valor);
+
+    // NOVO: permite solicitar um saque pelo ID da conta.
+    Task<ResultadoSaque> SacarAsync(int contaId, decimal valor);
 }
 
 public class MovimentacaoRepository(BancoContext context) : IMovimentacaoRepository
@@ -40,7 +43,6 @@ public class MovimentacaoRepository(BancoContext context) : IMovimentacaoReposit
             return ResultadoDeposito.LimiteDeSaldoExcedido;
         }
 
-        // O banco soma o depósito ao saldo atual da conta.
         var linhasAfetadas = await contaPorId
             .Where(conta => conta.Saldo <= SaldoMaximo - valor)
             .ExecuteUpdateAsync(colunas => colunas
@@ -51,7 +53,6 @@ public class MovimentacaoRepository(BancoContext context) : IMovimentacaoReposit
             return ResultadoDeposito.LimiteDeSaldoExcedido;
         }
 
-        // Registra a mesma quantia no histórico de movimentações.
         context.Transacoes.Add(new Transacao
         {
             ContaId = contaId,
@@ -65,5 +66,58 @@ public class MovimentacaoRepository(BancoContext context) : IMovimentacaoReposit
         await transacaoBanco.CommitAsync();
 
         return ResultadoDeposito.Realizado;
-    }
-}
+    } // Fim de DepositarAsync.
+
+    // NOVO: debita o saldo e registra o saque na mesma transação.
+    public async Task<ResultadoSaque> SacarAsync(int contaId, decimal valor)
+    {
+        if (valor <= 0m || decimal.Round(valor, 2) != valor)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(valor), "O saque exige um valor positivo com até duas casas decimais.");
+        }
+
+        await using var transacaoBanco = await context.Database
+            .BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+        var contaPorId = context.Contas.Where(conta => conta.Id == contaId);
+        var linhasAfetadas = 0;
+
+        if (valor <= SaldoMaximo)
+        {
+            linhasAfetadas = await contaPorId
+                .Where(conta => conta.Ativa && conta.Saldo >= valor)
+                .ExecuteUpdateAsync(colunas => colunas
+                    .SetProperty(conta => conta.Saldo, conta => conta.Saldo - valor));
+        }
+
+        if (linhasAfetadas == 0)
+        {
+            // Descobre por que o banco não efetuou o débito.
+            var contaAtiva = await contaPorId
+                .Select(conta => (bool?)conta.Ativa)
+                .SingleOrDefaultAsync();
+
+            return contaAtiva switch
+            {
+                null => ResultadoSaque.ContaNaoEncontrada,
+                false => ResultadoSaque.ContaInativa,
+                true => ResultadoSaque.SaldoInsuficiente
+            };
+        }
+
+        context.Transacoes.Add(new Transacao
+        {
+            ContaId = contaId,
+            Descricao = "Saque em conta",
+            Tipo = TipoTransacao.Saque,
+            Valor = valor,
+            DataHora = DateTime.UtcNow
+        });
+
+        await context.SaveChangesAsync();
+        await transacaoBanco.CommitAsync();
+
+        return ResultadoSaque.Realizado;
+    } // Fim de SacarAsync.
+} // Fim de MovimentacaoRepository.
