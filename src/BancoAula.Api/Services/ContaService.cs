@@ -9,6 +9,8 @@ public interface IContaService
 {
     Task<(ResultadoCriacaoConta Resultado, ContaDto? Conta)> CriarAsync(CriarContaDto dados);
     Task<ContaDetalheDto?> BuscarPorIdAsync(int id);
+        //Controller pode solicitar o encerramento pelo ID.
+    Task<ResultadoEncerramentoConta> EncerrarAsync(int id);
 
     // NOVO: permite ao controller solicitar a listagem com filtros.
     Task<List<ContaDto>> ListarAsync(
@@ -48,11 +50,17 @@ public class ContaService(IContaRepository repository) : IContaService
         return repository.BuscarDetalhePorIdAsync(id);
     }
 
-    // NOVO: repassa os quatro filtros ao repositório.
+    // repassa os quatro filtros ao repositório.
     public Task<List<ContaDto>> ListarAsync(
         int? clienteId, int? agenciaId, TipoConta? tipo, bool? ativa)
     {
         return repository.ListarAsync(clienteId, agenciaId, tipo, ativa);
+    }
+
+        // envia o ID ao repositório e devolve o resultado ao controller.
+    public Task<ResultadoEncerramentoConta> EncerrarAsync(int id)
+    {
+        return repository.EncerrarAsync(id);
     }
 
     private static ContaDto ParaDto(Conta conta)

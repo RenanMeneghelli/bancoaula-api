@@ -10,16 +10,71 @@ namespace BancoAula.Api.Repositories;
 public interface IContaRepository
 {
     Task<ResultadoCriacaoConta> CriarAsync(Conta conta);
+    // NOVO: encerra a conta ou informa o motivo do impedimento.
+    Task<ResultadoEncerramentoConta> EncerrarAsync(int id);
     Task<Conta?> BuscarPorIdAsync(int id);
     Task<ContaDetalheDto?> BuscarDetalhePorIdAsync(int id);
 
     // NOVO: o serviço poderá pedir uma lista usando até quatro filtros.
     Task<List<ContaDto>> ListarAsync(
         int? clienteId, int? agenciaId, TipoConta? tipo, bool? ativa);
+        
+
+
 }
 
 public class ContaRepository(BancoContext context) : IContaRepository
-{
+{   
+        // verifica as condições e encerra a conta no banco.
+    public async Task<ResultadoEncerramentoConta> EncerrarAsync(int id)
+    {
+        await using var transacao = await context.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.Serializable);
+
+        var contaPorId = context.Contas.Where(conta => conta.Id == id);
+
+        var linhasAfetadas = await contaPorId
+            .Where(conta => conta.Saldo == 0m)
+            .Where(conta => !context.Emprestimos.Any(emprestimo =>
+                emprestimo.ContaId == conta.Id &&
+                emprestimo.Status == StatusEmprestimo.Aprovado))
+            .Where(conta => !context.Cartoes.Any(cartao =>
+                cartao.ContaId == conta.Id &&
+                cartao.Status == StatusCartao.Ativo))
+            .ExecuteUpdateAsync(colunas => colunas
+                .SetProperty(conta => conta.Ativa, false));
+
+        if (linhasAfetadas > 0)
+        {
+            await transacao.CommitAsync();
+            return ResultadoEncerramentoConta.Encerrada;
+        }
+
+        // Descobre por que a atualização não encontrou uma conta elegível.
+        var situacao = await contaPorId
+            .Select(conta => new
+            {
+                conta.Saldo,
+                TemEmprestimoAberto = context.Emprestimos.Any(emprestimo =>
+                    emprestimo.ContaId == conta.Id &&
+                    emprestimo.Status == StatusEmprestimo.Aprovado),
+                TemCartaoAtivo = context.Cartoes.Any(cartao =>
+                    cartao.ContaId == conta.Id &&
+                    cartao.Status == StatusCartao.Ativo)
+            })
+            .SingleOrDefaultAsync();
+
+        await transacao.CommitAsync();
+
+        return situacao switch
+        {
+            null => ResultadoEncerramentoConta.NaoEncontrada,
+            { Saldo: not 0m } => ResultadoEncerramentoConta.SaldoDiferenteDeZero,
+            { TemEmprestimoAberto: true } => ResultadoEncerramentoConta.EmprestimoAprovadoEmAberto,
+            { TemCartaoAtivo: true } => ResultadoEncerramentoConta.CartaoAtivoVinculado,
+            _ => throw new InvalidOperationException("Não foi possível determinar o motivo do impedimento.")
+        };
+    } // Fim de EncerrarAsync. O método CriarAsync vem logo abaixo.
     public async Task<ResultadoCriacaoConta> CriarAsync(Conta conta)
     {
         context.Contas.Add(conta);

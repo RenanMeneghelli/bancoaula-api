@@ -10,6 +10,38 @@ namespace BancoAula.Api.Controllers;
 [Route("api/contas")]
 public class ContasController(IContaService service) : ControllerBase
 {
+        // NOVO: PATCH /api/contas/{id}/encerrar
+    [HttpPatch("{id:int}/encerrar")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Encerrar(int id)
+    {
+        var resultado = await service.EncerrarAsync(id);
+
+        return resultado switch
+        {
+            ResultadoEncerramentoConta.Encerrada => NoContent(),
+
+            ResultadoEncerramentoConta.NaoEncontrada => NotFound(),
+
+            ResultadoEncerramentoConta.SaldoDiferenteDeZero => Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                detail: "O saldo da conta precisa ser zero para o encerramento."),
+
+            ResultadoEncerramentoConta.EmprestimoAprovadoEmAberto => Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                detail: "A conta possui um empréstimo aprovado em aberto."),
+
+            ResultadoEncerramentoConta.CartaoAtivoVinculado => Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                detail: "A conta possui um cartão ativo vinculado."),
+
+            _ => throw new InvalidOperationException(
+                $"Resultado inesperado ao encerrar a conta: {resultado}.")
+        };
+    }
+
     [HttpPost]
     [ProducesResponseType<ContaDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
