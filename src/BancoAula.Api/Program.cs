@@ -27,6 +27,9 @@ builder.Services.AddScoped<IContaRepository, ContaRepository>();
 // registra o serviço que o controller usará para abrir a conta.
 builder.Services.AddScoped<IContaService, ContaService>();
 
+builder.Services.AddScoped<IMovimentacaoRepository, MovimentacaoRepository>();
+builder.Services.AddScoped<IMovimentacaoService, MovimentacaoService>();
+
 var app = builder.Build();
 
 

@@ -42,6 +42,37 @@ public class ContasController(IContaService service) : ControllerBase
         };
     }
 
+        // NOVO: POST /api/contas/{id}/depositos
+    [HttpPost("{id:int}/depositos")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<IActionResult> Depositar(
+        int id,
+        [FromBody] DepositoDto dados,
+        [FromServices] IMovimentacaoService movimentacoes)
+    {
+        var resultado = await movimentacoes.DepositarAsync(id, dados);
+
+        return resultado switch
+        {
+            ResultadoDeposito.Realizado => NoContent(),
+
+            ResultadoDeposito.ContaNaoEncontrada => NotFound(),
+
+            ResultadoDeposito.ContaInativa => Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                detail: "A conta está inativa e não pode receber depósitos."),
+
+            ResultadoDeposito.LimiteDeSaldoExcedido => Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                detail: "O depósito ultrapassa o saldo máximo permitido."),
+
+            _ => throw new InvalidOperationException(
+                $"Resultado inesperado ao depositar: {resultado}.")
+        };
+    }
     [HttpPost]
     [ProducesResponseType<ContaDto>(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
