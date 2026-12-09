@@ -7,9 +7,10 @@ namespace BancoAula.Api.Services;
 public interface IMovimentacaoService
 {
     Task<ResultadoDeposito> DepositarAsync(int contaId, DepositoDto dados);
-
-    // NOVO: recebe o ID da conta e o valor do saque.
     Task<ResultadoSaque> SacarAsync(int contaId, SaqueDto dados);
+
+    // NOVO: recebe as duas contas e o valor da transferência.
+    Task<ResultadoTransferencia> TransferirAsync(TransferenciaDto dados);
 }
 
 public class MovimentacaoService(IMovimentacaoRepository repository)
@@ -20,9 +21,17 @@ public class MovimentacaoService(IMovimentacaoRepository repository)
         return repository.DepositarAsync(contaId, dados.Valor);
     }
 
-    // NOVO: encaminha o saque ao repositório.
     public Task<ResultadoSaque> SacarAsync(int contaId, SaqueDto dados)
     {
         return repository.SacarAsync(contaId, dados.Valor);
+    }
+
+    // NOVO: chama o método que você acabou de compilar.
+    public Task<ResultadoTransferencia> TransferirAsync(TransferenciaDto dados)
+    {
+        return repository.TransferirAsync(
+            dados.ContaOrigemId,
+            dados.ContaDestinoId,
+            dados.Valor);
     }
 }
