@@ -29,6 +29,7 @@ builder.Services.AddScoped<IContaService, ContaService>();
 
 builder.Services.AddScoped<IMovimentacaoRepository, MovimentacaoRepository>();
 builder.Services.AddScoped<IMovimentacaoService, MovimentacaoService>();
+builder.Services.AddScoped<IExtratoRepository, ExtratoRepository>();
 
 var app = builder.Build();
 
