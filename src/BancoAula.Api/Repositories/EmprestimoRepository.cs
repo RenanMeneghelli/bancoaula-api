@@ -18,6 +18,12 @@ public interface IEmprestimoRepository
         SolicitarEmprestimoDto pedido,
         decimal taxaMensal,
         decimal valorParcela);
+
+     // NOVO: consultar empréstimo pelo ID.
+    Task<EmprestimoDetalheDto?> BuscarPorIdAsync(int id);  
+    Task<List<EmprestimoResumoDto>> ListarAsync(
+    int? clienteId,
+    StatusEmprestimo? status); 
 }
 
 public class EmprestimoRepository(BancoContext context) : IEmprestimoRepository
@@ -113,4 +119,84 @@ public class EmprestimoRepository(BancoContext context) : IEmprestimoRepository
         await context.SaveChangesAsync();
         return emprestimo.Id;
     }
+
+    // NOVO: buscar empréstimo e suas parcelas.
+public async Task<EmprestimoDetalheDto?> BuscarPorIdAsync(int id)
+    {
+    // Busca o empréstimo no banco.
+    var emprestimo = await context.Set<Emprestimo>()
+        .AsNoTracking()
+        .SingleOrDefaultAsync(e => e.Id == id);
+
+    // Verifica se o empréstimo existe.
+    if (emprestimo is null)
+        return null;
+
+    // Busca as parcelas em ordem numérica.
+    var parcelas = await context.Set<Parcela>()
+        .AsNoTracking()
+        .Where(p => p.EmprestimoId == id)
+        .OrderBy(p => p.Numero)
+        .Select(p => new ParcelaDto(
+            p.Numero,
+            p.Valor,
+            p.DataVencimento,
+            p.Status,
+            p.DataPagamento
+        ))
+        .ToListAsync();
+
+    // Soma o valor de todas as parcelas.
+    var valorTotal = parcelas.Sum(p => p.Valor);
+
+    // Monta a resposta completa.
+    return new EmprestimoDetalheDto(
+        emprestimo.Id,
+        emprestimo.ClienteId,
+        emprestimo.ContaId,
+        emprestimo.ValorSolicitado,
+        emprestimo.TaxaJurosMensal,
+        emprestimo.QuantidadeParcelas,
+        emprestimo.Status,
+        emprestimo.MotivoRecusa,
+        emprestimo.DataSolicitacao,
+        valorTotal,
+        parcelas
+    );
+    }
+        // Lista empréstimos com filtros opcionais.
+    public async Task<List<EmprestimoResumoDto>> ListarAsync(
+        int? clienteId,
+        StatusEmprestimo? status)
+    {
+        var consulta = context.Set<Emprestimo>()
+        .AsNoTracking();
+
+    // Filtra pelo cliente.
+     if (clienteId.HasValue)
+        consulta = consulta.Where(
+            e => e.ClienteId == clienteId.Value);
+
+    // Filtra pela situação do empréstimo.
+        if (status.HasValue)
+        consulta = consulta.Where(
+            e => e.Status == status.Value);
+
+    // Retorna os empréstimos mais recentes primeiro.
+    return await consulta
+        .OrderByDescending(e => e.DataSolicitacao)
+        .ThenByDescending(e => e.Id)
+        .Select(e => new EmprestimoResumoDto(
+            e.Id,
+            e.ClienteId,
+            e.ContaId,
+            e.ValorSolicitado,
+            e.QuantidadeParcelas,
+            e.Status,
+            e.MotivoRecusa,
+            e.DataSolicitacao
+        ))
+        .ToListAsync();
+        }
+
 }
