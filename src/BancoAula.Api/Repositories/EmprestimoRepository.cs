@@ -24,6 +24,15 @@ public interface IEmprestimoRepository
     Task<List<EmprestimoResumoDto>> ListarAsync(
     int? clienteId,
     StatusEmprestimo? status); 
+
+    // RF14 - Consultas e gravação do pagamento.
+Task<Emprestimo?> BuscarParaPagamentoAsync(int id);
+
+Task<List<Parcela>> BuscarParcelasAsync(int emprestimoId);
+
+Task<Conta?> BuscarContaParaPagamentoAsync(int contaId);
+
+Task RegistrarPagamentoAsync(Transacao transacao);
 }
 
 public class EmprestimoRepository(BancoContext context) : IEmprestimoRepository
@@ -198,5 +207,38 @@ public async Task<EmprestimoDetalheDto?> BuscarPorIdAsync(int id)
         ))
         .ToListAsync();
         }
+
+        // RF14 - Buscar empréstimo para pagamento.
+    public Task<Emprestimo?> BuscarParaPagamentoAsync(int id)
+    {
+    return context.Set<Emprestimo>()
+        .SingleOrDefaultAsync(e => e.Id == id);
+    }   
+
+    // RF14 - Buscar todas as parcelas do empréstimo.
+    public Task<List<Parcela>> BuscarParcelasAsync(int emprestimoId)
+    {
+        return context.Set<Parcela>()
+        .Where(p => p.EmprestimoId == emprestimoId)
+        .OrderBy(p => p.Numero)
+        .ToListAsync();
+    }
+
+        // RF14 - Buscar a conta que será debitada.
+    public Task<Conta?> BuscarContaParaPagamentoAsync(int contaId)
+    {
+        return context.Contas
+        .SingleOrDefaultAsync(c => c.Id == contaId);
+    }
+
+// RF14 - Registrar a transação e salvar as alterações.
+    public async Task RegistrarPagamentoAsync(Transacao transacao)
+        {
+            context.Transacoes.Add(transacao);
+
+            await context.SaveChangesAsync();
+        }
+    
+        
 
 }

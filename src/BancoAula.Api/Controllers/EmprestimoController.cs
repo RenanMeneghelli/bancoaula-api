@@ -2,6 +2,7 @@ using BancoAula.Api.Dtos;
 using BancoAula.Api.Services;
 using BancoAula.Api.Models.Entities;
 using Microsoft.AspNetCore.Mvc;
+using BancoAula.Api.Models;
 
 namespace BancoAula.Api.Controllers;
 
@@ -68,4 +69,60 @@ public class EmprestimosController(IEmprestimoService service) : ControllerBase
 
         return Ok(emprestimos);
     }
+
+    // RF14 - Pagamento de parcela do empréstimo.
+[HttpPost("{id:int}/parcelas/{numero:int}/pagamento")]
+[ProducesResponseType(StatusCodes.Status204NoContent)]
+[ProducesResponseType(StatusCodes.Status404NotFound)]
+[ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+public async Task<IActionResult> PagarParcela(int id, int numero)
+    {
+    var resultado = await service.PagarParcelaAsync(id, numero);
+
+    switch (resultado)
+        {
+        case ResultadoPagamentoParcela.Pago:
+            return NoContent();
+
+        case ResultadoPagamentoParcela.EmprestimoNaoEncontrado:
+            return Problem(
+                detail: "Empréstimo não encontrado.",
+                statusCode: 404);
+
+        case ResultadoPagamentoParcela.ParcelaNaoEncontrada:
+            return Problem(
+                detail: "Parcela não encontrada.",
+                statusCode: 404);
+
+        case ResultadoPagamentoParcela.EmprestimoNaoAprovado:
+            return Problem(
+                detail: "O empréstimo precisa estar aprovado e em aberto.",
+                statusCode: 422);
+
+        case ResultadoPagamentoParcela.ParcelaJaPaga:
+            return Problem(
+                detail: "Esta parcela já foi paga.",
+                statusCode: 422);
+
+        case ResultadoPagamentoParcela.ParcelaAnteriorPendente:
+            return Problem(
+                detail: "Existem parcelas anteriores pendentes.",
+                statusCode: 422);
+
+        case ResultadoPagamentoParcela.SaldoInsuficiente:
+            return Problem(
+                detail: "Saldo insuficiente para pagar a parcela.",
+                statusCode: 422);
+
+        case ResultadoPagamentoParcela.ContaInativa:
+            return Problem(
+                detail: "A conta vinculada está inativa ou indisponível.",
+                statusCode: 422);
+
+        default:
+            throw new InvalidOperationException(
+                "Resultado de pagamento desconhecido.");
+        }
+    }
+
 }
