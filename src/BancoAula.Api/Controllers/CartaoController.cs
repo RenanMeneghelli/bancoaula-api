@@ -8,6 +8,49 @@ namespace BancoAula.Api.Controllers;
 [Route("api/cartoes")]
 public class CartoesController(ICartaoService service) : ControllerBase
 {
+    // RF17 - Registrar uma compra no cartão de crédito.
+    [HttpPost("{id:int}/compras")]
+    [ProducesResponseType(typeof(CompraRegistradaDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> RegistrarCompra(
+        [FromRoute] int id,
+        [FromBody] RegistrarCompraDto pedido)
+    {
+        var resultado = await service.RegistrarCompraAsync(id, pedido);
+
+        return resultado.Situacao switch
+        {
+            SituacaoCompraCartao.Registrada when resultado.Compra is not null =>
+                StatusCode(StatusCodes.Status201Created, resultado.Compra),
+
+            SituacaoCompraCartao.DadosInvalidos =>
+                Problem(
+                    statusCode: StatusCodes.Status400BadRequest,
+                    detail: "Dados da compra inválidos."),
+            SituacaoCompraCartao.CartaoNaoEncontrado =>
+                Problem(
+                    statusCode: StatusCodes.Status404NotFound,
+                    detail: "Cartão não encontrado."),
+
+            SituacaoCompraCartao.CartaoInativo =>
+                Problem(
+                    statusCode: StatusCodes.Status422UnprocessableEntity,
+                    detail: "O cartão não está ativo."),
+
+            SituacaoCompraCartao.LimiteInsuficiente =>
+                Problem(
+                    statusCode: StatusCodes.Status422UnprocessableEntity,
+                    detail: "Limite insuficiente para realizar a compra."),
+
+            _ => Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                detail: "Erro inesperado ao registrar a compra.")
+        };
+    }
+
     // RF16 - Emitir cartão de crédito.
     [HttpPost]
     [ProducesResponseType(typeof(CartaoDto), StatusCodes.Status201Created)]
@@ -18,7 +61,8 @@ public class CartoesController(ICartaoService service) : ControllerBase
     public async Task<IActionResult> Emitir(
         [FromBody] EmitirCartaoDto pedido)
     {
-        var resultado = await service.EmitirAsync(pedido);
+
+    var resultado = await service.EmitirAsync(pedido);
 
         switch (resultado.Situacao)
         {
