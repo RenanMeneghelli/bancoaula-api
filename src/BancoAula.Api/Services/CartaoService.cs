@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
 using BancoAula.Api.Dtos;
 using BancoAula.Api.Models.Entities;
@@ -24,10 +25,29 @@ public record ResultadoEmissaoCartao(
     CartaoDto? Cartao = null
 );
 
+// RF17 - Resultados possíveis do registro de uma compra.
+public enum SituacaoCompraCartao
+{
+    Registrada,
+    DadosInvalidos,
+    CartaoNaoEncontrado,
+    CartaoInativo,
+    LimiteInsuficiente
+}
+
+public record ResultadoCompraCartao(
+    SituacaoCompraCartao Situacao,
+    CompraRegistradaDto? Compra = null
+);
+
 public interface ICartaoService
 {
     Task<ResultadoEmissaoCartao> EmitirAsync(
         EmitirCartaoDto pedido);
+
+    Task<ResultadoCompraCartao> RegistrarCompraAsync(
+        int cartaoId,
+        RegistrarCompraDto pedido);
 }
 
 public class CartaoService(ICartaoRepository repository) : ICartaoService
@@ -111,6 +131,67 @@ public class CartaoService(ICartaoRepository repository) : ICartaoService
         }
 
         return new(SituacaoEmissaoCartao.ConflitoDeEmissao);
+    }
+
+    // RF17 - Registra uma compra no cartão de crédito.
+    public async Task<ResultadoCompraCartao> RegistrarCompraAsync(
+        int cartaoId,
+        RegistrarCompraDto pedido)
+    {
+        // 1. Reutiliza as validações de descrição e valor do DTO.
+        if (pedido is null ||
+            !Validator.TryValidateObject(
+                pedido,
+                new ValidationContext(pedido),
+                validationResults: null,
+                validateAllProperties: true))
+        {
+            return new(SituacaoCompraCartao.DadosInvalidos);
+        }
+
+        // 2. Inicia a transação antes de consultar o limite disponível.
+        await using var transacao =
+            await repository.IniciarTransacaoAsync();
+
+        var cartao = await repository.BuscarCartaoParaCompraAsync(cartaoId);
+
+        if (cartao is null)
+            return new(SituacaoCompraCartao.CartaoNaoEncontrado);
+
+        if (cartao.Status != StatusCartao.Ativo)
+            return new(SituacaoCompraCartao.CartaoInativo);
+
+        // 3. Uma compra pode usar exatamente o limite que resta.
+        if (pedido.Valor > cartao.LimiteDisponivel)
+            return new(SituacaoCompraCartao.LimiteInsuficiente);
+
+        // 4. A compra entra na fatura em aberto.
+        var compra = new CompraCartao
+        {
+            CartaoId = cartao.Id,
+            Descricao = pedido.Descricao.Trim(),
+            Valor = pedido.Valor,
+            DataCompra = DateTime.UtcNow,
+            Paga = false
+        };
+
+        // 5. O EF Core salva a compra e o novo limite na mesma transação.
+        cartao.LimiteDisponivel -= compra.Valor;
+        await repository.SalvarCompraAsync(compra);
+
+        // 6. Após salvar, a compra já possui o ID gerado pelo banco.
+        var resposta = new CompraRegistradaDto(
+            compra.Id,
+            compra.CartaoId,
+            compra.Descricao,
+            compra.Valor,
+            compra.DataCompra,
+            compra.Paga,
+            cartao.LimiteDisponivel);
+
+        await transacao.CommitAsync();
+
+        return new(SituacaoCompraCartao.Registrada, resposta);
     }
 
     // Gera automaticamente o número do cartão de teste.

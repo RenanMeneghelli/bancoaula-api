@@ -17,10 +17,35 @@ public interface ICartaoRepository
     Task<bool> NumeroExisteAsync(string numero);
 
     Task<bool> TentarAdicionarAsync(Cartao cartao);
+
+    // Buscar o cartão para registrar uma compra
+    Task<Cartao?> BuscarCartaoParaCompraAsync(int cartaoId);
+
+    // Salvar a compra e atualizar o limite disponível
+    Task SalvarCompraAsync(CompraCartao compra);
 }
 
 public class CartaoRepository(BancoContext context) : ICartaoRepository
-{
+{   
+    // Busca o cartão e protege a operação
+// contra compras simultâneas.
+    public async Task<Cartao?> BuscarCartaoParaCompraAsync(int cartaoId)
+    {
+    return await context.Set<Cartao>()
+        .FromSqlInterpolated(
+            $"SELECT * FROM [Cartoes] WITH (UPDLOCK, HOLDLOCK) WHERE [Id] = {cartaoId}")
+        .AsTracking()
+        .SingleOrDefaultAsync();
+    }
+
+// Registra a compra e salva a alteração
+// do limite disponível do cartão.
+    public async Task SalvarCompraAsync(CompraCartao compra)
+    {
+    context.Set<CompraCartao>().Add(compra);
+
+    await context.SaveChangesAsync();
+    }
     // Inicia uma transação no banco de dados.
     public Task<IDbContextTransaction> IniciarTransacaoAsync()
     {
