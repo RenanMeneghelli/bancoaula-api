@@ -1,6 +1,25 @@
 @BancoAula.Api_HostAddress = http://localhost:5018
 
-GET {{BancoAula.Api_HostAddress}}/weatherforecast/
+### Listar agências
+GET {{BancoAula.Api_HostAddress}}/api/agencias
 Accept: application/json
 
-###
+### Listar clientes
+GET {{BancoAula.Api_HostAddress}}/api/clientes
+Accept: application/json
+
+### Listar contas
+GET {{BancoAula.Api_HostAddress}}/api/contas
+Accept: application/json
+
+### Listar empréstimos
+GET {{BancoAula.Api_HostAddress}}/api/emprestimos
+Accept: application/json
+
+### Consultar extrato
+GET {{BancoAula.Api_HostAddress}}/api/contas/1/extrato
+Accept: application/json
+
+### Consultar fatura
+GET {{BancoAula.Api_HostAddress}}/api/cartoes/1/fatura?mes=12&ano=2026
+Accept: application/json
