@@ -2,6 +2,7 @@ using BancoAula.Api.Data;
 using BancoAula.Api.Repositories;
 using BancoAula.Api.Services;
 using Microsoft.EntityFrameworkCore;
+using BancoAula.Api.Middlewares;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,8 @@ builder.Services.AddScoped<ICartaoService, CartaoService>();
 
 var app = builder.Build();
 
+// RNF03 - Tratamento global de exceções.
+app.UseMiddleware<TratamentoErrosMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {

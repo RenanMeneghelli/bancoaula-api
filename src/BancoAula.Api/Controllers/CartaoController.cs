@@ -23,31 +23,19 @@ public class CartoesController(ICartaoService service) : ControllerBase
 
         return resultado.Situacao switch
         {
-            SituacaoCompraCartao.Registrada when resultado.Compra is not null =>
-                StatusCode(StatusCodes.Status201Created, resultado.Compra),
+            SituacaoCompraCartao.Registrada
+             when resultado.Compra is not null =>
+            StatusCode(
+            StatusCodes.Status201Created,
+            resultado.Compra),
 
             SituacaoCompraCartao.DadosInvalidos =>
-                Problem(
-                    statusCode: StatusCodes.Status400BadRequest,
-                    detail: "Dados da compra inválidos."),
-            SituacaoCompraCartao.CartaoNaoEncontrado =>
-                Problem(
-                    statusCode: StatusCodes.Status404NotFound,
-                    detail: "Cartão não encontrado."),
+            Problem(
+            statusCode: StatusCodes.Status400BadRequest,
+            detail: "Dados da compra inválidos."),
 
-            SituacaoCompraCartao.CartaoInativo =>
-                Problem(
-                    statusCode: StatusCodes.Status422UnprocessableEntity,
-                    detail: "O cartão não está ativo."),
-
-            SituacaoCompraCartao.LimiteInsuficiente =>
-                Problem(
-                    statusCode: StatusCodes.Status422UnprocessableEntity,
-                    detail: "Limite insuficiente para realizar a compra."),
-
-            _ => Problem(
-                statusCode: StatusCodes.Status500InternalServerError,
-                detail: "Erro inesperado ao registrar a compra.")
+            _ => throw new InvalidOperationException(
+            "Resultado de compra desconhecido.")
         };
     }
 
