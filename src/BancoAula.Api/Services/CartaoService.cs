@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using BancoAula.Api.Dtos;
 using BancoAula.Api.Models.Entities;
 using BancoAula.Api.Repositories;
+using BancoAula.Api.Exceptions;
 
 namespace BancoAula.Api.Services;
 
@@ -29,10 +30,7 @@ public record ResultadoEmissaoCartao(
 public enum SituacaoCompraCartao
 {
     Registrada,
-    DadosInvalidos,
-    CartaoNaoEncontrado,
-    CartaoInativo,
-    LimiteInsuficiente
+    DadosInvalidos
 }
 
 public record ResultadoCompraCartao(
@@ -155,15 +153,17 @@ public class CartaoService(ICartaoRepository repository) : ICartaoService
 
         var cartao = await repository.BuscarCartaoParaCompraAsync(cartaoId);
 
-        if (cartao is null)
-            return new(SituacaoCompraCartao.CartaoNaoEncontrado);
+        // Verifica se o cartão existe.
+            if (cartao is null)
+            throw new CartaoNaoEncontradoException();
 
-        if (cartao.Status != StatusCartao.Ativo)
-            return new(SituacaoCompraCartao.CartaoInativo);
+        // Verifica se o cartão está ativo.
+            if (cartao.Status != StatusCartao.Ativo)
+            throw new CartaoInativoException();
 
-        // 3. Uma compra pode usar exatamente o limite que resta.
-        if (pedido.Valor > cartao.LimiteDisponivel)
-            return new(SituacaoCompraCartao.LimiteInsuficiente);
+        // Verifica se existe limite disponível.
+            if (pedido.Valor > cartao.LimiteDisponivel)
+            throw new LimiteInsuficienteException();
 
         // 4. A compra entra na fatura em aberto.
         var compra = new CompraCartao
