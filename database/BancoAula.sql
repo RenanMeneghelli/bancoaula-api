@@ -166,3 +166,152 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205200104_AdicionaEmprestimosEParcelas'
+)
+BEGIN
+    CREATE TABLE [Emprestimos] (
+        [Id] int NOT NULL IDENTITY,
+        [ClienteId] int NOT NULL,
+        [ContaId] int NOT NULL,
+        [ValorSolicitado] decimal(12,2) NOT NULL,
+        [TaxaJurosMensal] decimal(8,4) NOT NULL,
+        [QuantidadeParcelas] int NOT NULL,
+        [Status] nvarchar(max) NOT NULL,
+        [MotivoRecusa] nvarchar(max) NULL,
+        [DataSolicitacao] datetime2 NOT NULL,
+        CONSTRAINT [PK_Emprestimos] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Emprestimos_Clientes_ClienteId] FOREIGN KEY ([ClienteId]) REFERENCES [Clientes] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_Emprestimos_Contas_ContaId] FOREIGN KEY ([ContaId]) REFERENCES [Contas] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205200104_AdicionaEmprestimosEParcelas'
+)
+BEGIN
+    CREATE TABLE [Parcelas] (
+        [Id] int NOT NULL IDENTITY,
+        [EmprestimoId] int NOT NULL,
+        [Numero] int NOT NULL,
+        [Valor] decimal(12,2) NOT NULL,
+        [DataVencimento] datetime2 NOT NULL,
+        [Status] nvarchar(max) NOT NULL,
+        [DataPagamento] datetime2 NULL,
+        CONSTRAINT [PK_Parcelas] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Parcelas_Emprestimos_EmprestimoId] FOREIGN KEY ([EmprestimoId]) REFERENCES [Emprestimos] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205200104_AdicionaEmprestimosEParcelas'
+)
+BEGIN
+    CREATE INDEX [IX_Emprestimos_ClienteId] ON [Emprestimos] ([ClienteId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205200104_AdicionaEmprestimosEParcelas'
+)
+BEGIN
+    CREATE INDEX [IX_Emprestimos_ContaId] ON [Emprestimos] ([ContaId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205200104_AdicionaEmprestimosEParcelas'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Parcelas_EmprestimoId_Numero] ON [Parcelas] ([EmprestimoId], [Numero]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261205200104_AdicionaEmprestimosEParcelas'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261205200104_AdicionaEmprestimosEParcelas', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145132_AdicionaCartoesECompras'
+)
+BEGIN
+    CREATE TABLE [Cartoes] (
+        [Id] int NOT NULL IDENTITY,
+        [ContaId] int NOT NULL,
+        [Numero] nvarchar(16) NOT NULL,
+        [NomeImpresso] nvarchar(max) NOT NULL,
+        [Limite] decimal(12,2) NOT NULL,
+        [LimiteDisponivel] decimal(12,2) NOT NULL,
+        [Status] nvarchar(max) NOT NULL,
+        [DataEmissao] datetime2 NOT NULL,
+        CONSTRAINT [PK_Cartoes] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_Cartoes_Contas_ContaId] FOREIGN KEY ([ContaId]) REFERENCES [Contas] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145132_AdicionaCartoesECompras'
+)
+BEGIN
+    CREATE TABLE [ComprasCartao] (
+        [Id] int NOT NULL IDENTITY,
+        [CartaoId] int NOT NULL,
+        [Descricao] nvarchar(max) NOT NULL,
+        [Valor] decimal(12,2) NOT NULL,
+        [DataCompra] datetime2 NOT NULL,
+        [Paga] bit NOT NULL,
+        CONSTRAINT [PK_ComprasCartao] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_ComprasCartao_Cartoes_CartaoId] FOREIGN KEY ([CartaoId]) REFERENCES [Cartoes] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145132_AdicionaCartoesECompras'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [UX_Cartoes_ContaId_Ativo] ON [Cartoes] ([ContaId]) WHERE [Status] = N''Ativo''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145132_AdicionaCartoesECompras'
+)
+BEGIN
+    CREATE UNIQUE INDEX [UX_Cartoes_Numero] ON [Cartoes] ([Numero]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145132_AdicionaCartoesECompras'
+)
+BEGIN
+    CREATE INDEX [IX_ComprasCartao_CartaoId] ON [ComprasCartao] ([CartaoId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261206145132_AdicionaCartoesECompras'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261206145132_AdicionaCartoesECompras', N'10.0.13');
+END;
+
+COMMIT;
+GO
+
